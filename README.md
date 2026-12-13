@@ -1,5 +1,8 @@
 You need [Python](https://www.python.org/downloads/) to run it.
+
 I vibe coding all of these, idk how to code at all.
+
+Click the green `<> Code Botton` > `Download zip` to download it.
 
 
 
