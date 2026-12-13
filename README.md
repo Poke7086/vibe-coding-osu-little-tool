@@ -1,4 +1,5 @@
-You need [Python](https://www.python.org/downloads/) to run it
+You need [Python](https://www.python.org/downloads/) to run it.
+I vibe coding all of these, idk how to code at all.
 
 
 
