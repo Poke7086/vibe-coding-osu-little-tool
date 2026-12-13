@@ -12,4 +12,4 @@ Make a new diffs, let all LN change to rice, for easier understanding on modding
 
 ## **metadata copier.py**
 
-Select a  .osu file as a source, and it will auto copy to all other .osu files.
+Select a  .osu file as a source, and it copy to all other .osu files.
