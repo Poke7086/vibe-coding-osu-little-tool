@@ -16,3 +16,6 @@ Select a  .osu file as a source, and it copy to all other .osu files.
 
 ## **Osu-mania-RC-checker**
 [See here](https://github.com/Poke7086/Osu-mania-RC-checker)
+
+## **osu bbcode previewer.html**
+it preview ur bbcode, helpful when u making ur profile
