@@ -14,5 +14,5 @@ Make a new diffs, let all LN change to rice, for easier understanding on modding
 
 Select a  .osu file as a source, and it copy to all other .osu files.
 
-## **mania rc checker.py**
-[See here]([https://www.python.org/downloads/](https://github.com/Poke7086/Osu-mania-RC-checker))
+## **Osu-mania-RC-checker**
+[See here](https://github.com/Poke7086/Osu-mania-RC-checker)
