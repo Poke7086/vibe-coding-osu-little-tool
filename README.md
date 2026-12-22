@@ -15,6 +15,7 @@ Make a new diffs, let all LN change to rice, for easier understanding on modding
 Select a  .osu file as a source, and it copy to all other .osu files.
 
 ## **Osu-mania-RC-checker**
+It spares Mania BN life to check RC, Mania RC and general RC.
 [See here](https://github.com/Poke7086/Osu-mania-RC-checker)
 
 ## **osu bbcode previewer.html**
