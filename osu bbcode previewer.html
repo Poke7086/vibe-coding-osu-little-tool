@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>osu! BBCode Live Previewer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #1c1719; color: #f4f4f5; height: 100vh; display: flex; flex-direction: column; }
+  header { padding: 12px 20px; background: #2e292b; border-bottom: 1px solid #463e42; display: flex; justify-content: space-between; align-items: center; }
+  h1 { font-size: 16px; font-weight: 600; color: #ff66aa; }
+  .toolbar { display: flex; gap: 6px; flex-wrap: wrap; }
+  button { background: #463e42; color: #f4f4f5; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  button:hover { background: #ff66aa; color: #1c1719; font-weight: 600; }
+  .container { display: flex; flex: 1; overflow: hidden; }
+  .pane { flex: 1; display: flex; flex-direction: column; height: 100%; }
+  .pane-header { padding: 8px 15px; background: #241f21; font-size: 12px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #463e42; }
+  textarea { flex: 1; background: #1c1719; color: #e4e4e7; border: none; border-right: 1px solid #463e42; padding: 15px; font-family: monospace; font-size: 14px; resize: none; outline: none; line-height: 1.5; }
+  #preview { flex: 1; padding: 15px; overflow-y: auto; line-height: 1.6; word-wrap: break-word; }
+
+  /* osu! Specific Element Styles */
+  #preview a { color: #ff66aa; text-decoration: none; }
+  #preview a:hover { text-decoration: underline; }
+  #preview h2.osu-heading { font-size: 1.3em; border-bottom: 2px solid #ff66aa; padding-bottom: 4px; margin: 12px 0 8px 0; color: #fff; }
+  #preview .osu-notice { background: #2e292b; border: 1px solid #463e42; padding: 12px; border-radius: 6px; margin: 10px 0; }
+  #preview blockquote { background: transparent; border-left: 3px solid #ff66aa; padding: 2px 14px; margin: 12px 0; }
+  #preview blockquote:first-child { margin-top: 0; }
+  #preview blockquote:last-child { margin-bottom: 0; }
+  #preview blockquote cite { display: block; font-style: normal; font-weight: bold; font-size: 12px; color: #a1a1aa; margin-bottom: 2px; }
+  #preview pre { background: #120f10; border: 1px solid #463e42; padding: 10px; border-radius: 4px; font-family: monospace; overflow-x: auto; margin: 10px 0; }
+  #preview code.inline-code { background: #2e292b; padding: 2px 5px; border-radius: 3px; font-family: monospace; font-size: 0.9em; }
+  #preview img { max-width: 100%; border-radius: 4px; margin: 5px 0; }
+  #preview ul, #preview ol { margin-left: 24px; margin-bottom: 10px; }
+  
+  /* osu! [box] & [spoilerbox] - No Background & No Frame */
+  #preview details.osu-box { background: transparent; border: none; margin: 4px 0; }
+  #preview details.osu-box > summary { padding: 2px 0; cursor: pointer; font-weight: 600; color: #ff66aa; background: transparent; user-select: none; }
+  #preview details.osu-box > summary:hover { text-decoration: underline; }
+  #preview details.osu-box > .box-content { padding: 2px 0 2px 16px; border: none; background: transparent; }
+
+  /* osu! [spoiler] */
+  #preview .osu-spoiler { background: #120f10; color: transparent; border-radius: 3px; padding: 0 4px; cursor: pointer; transition: color 0.15s; }
+  #preview .osu-spoiler:hover, #preview .osu-spoiler.revealed { color: #f4f4f5; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>osu! BBCode Live Previewer</h1>
+  <div class="toolbar">
+    <button onclick="insertTag('b')"><b>B</b></button>
+    <button onclick="insertTag('i')"><i>I</i></button>
+    <button onclick="insertTag('u')"><u>U</u></button>
+    <button onclick="insertTag('strike')"><s>S</s></button>
+    <button onclick="insertTag('centre')">Centre</button>
+    <button onclick="insertTag('heading')">Heading</button>
+    <button onclick="insertTag('notice')">Notice</button>
+    <button onclick="insertTag('box', 'Title')">Box</button>
+    <button onclick="insertTag('quote')">Quote</button>
+    <button onclick="insertTag('spoiler')">Spoiler</button>
+    <button onclick="insertTag('profile')">Profile</button>
+    <button onclick="insertTag('url', 'https://')">URL</button>
+    <button onclick="insertTag('img')">Img</button>
+    <button onclick="insertTag('color', '#ff66aa')">Color</button>
+    <button onclick="insertTag('size', '150')">Size</button>
+    <button onclick="clearAll()" style="background:#7f1d1d;">Clear</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="pane">
+    <div class="pane-header">osu! BBCode Input</div>
+    <textarea id="input" placeholder="Paste your osu! userpage or beatmap description BBCode here...">OwO</textarea>
+  </div>
+  <div class="pane">
+    <div class="pane-header">Live Preview</div>
+    <div id="preview"></div>
+  </div>
+</div>
+
+<script>
+  const input = document.getElementById('input');
+  const preview = document.getElementById('preview');
+
+  function parseBBCode(text) {
+    // 1. Escape HTML
+    let html = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+    // 2. Preserve [code] and [c] blocks
+    const codeBlocks = [];
+    html = html.replace(/\[code\]([\s\S]*?)\[\/code\]/gi, (_, content) => {
+      codeBlocks.push(`<pre><code>${content.trim()}</code></pre>`);
+      return `%%CODE_${codeBlocks.length - 1}%%`;
+    });
+    html = html.replace(/\[c\]([\s\S]*?)\[\/c\]/gi, (_, content) => {
+      codeBlocks.push(`<code class="inline-code">${content}</code>`);
+      return `%%CODE_${codeBlocks.length - 1}%%`;
+    });
+
+    // 3. Alignment ([centre])
+    html = html
+      .replace(/\[centre\]\n?([\s\S]*?)\n?\[\/centre\]/gi, '<div style="text-align:center;">$1</div>')
+      .replace(/\[right\]\n?([\s\S]*?)\n?\[\/right\]/gi, '<div style="text-align:right;">$1</div>')
+      .replace(/\[left\]\n?([\s\S]*?)\n?\[\/left\]/gi, '<div style="text-align:left;">$1</div>');
+
+    // 4. Basic formatting & osu! structural blocks
+    html = html
+      .replace(/\[b\]([\s\S]*?)\[\/b\]/gi, '<strong>$1</strong>')
+      .replace(/\[i\]([\s\S]*?)\[\/i\]/gi, '<em>$1</em>')
+      .replace(/\[u\]([\s\S]*?)\[\/u\]/gi, '<u>$1</u>')
+      .replace(/\[(s|strike)\]([\s\S]*?)\[\/\1\]/gi, '<del>$2</del>')
+      .replace(/\[heading\]([\s\S]*?)\[\/heading\]/gi, '<h2 class="osu-heading">$1</h2>')
+      .replace(/\[notice\]\n?([\s\S]*?)\n?\[\/notice\]/gi, '<div class="osu-notice">$1</div>');
+
+    // 5. Colors & osu! Sizes
+    html = html
+      .replace(/\[color=([#a-zA-Z0-9(),.\s]+)\]([\s\S]*?)\[\/color\]/gi, '<span style="color:$1;">$2</span>')
+      .replace(/\[size=(\d+)\]([\s\S]*?)\[\/size\]/gi, '<span style="font-size:$1%;">$2</span>');
+
+    // 6. Links, Profiles, Images & YouTube
+    html = html
+      .replace(/\[profile=([^\]]+)\]([\s\S]*?)\[\/profile\]/gi, '<a href="https://ppy.sh" target="_blank" rel="noopener">@$2</a>')
+      .replace(/\[profile\]([\s\S]*?)\[\/profile\]/gi, '<a href="https://ppy.sh" target="_blank" rel="noopener">@$1</a>')
+      .replace(/\[url=([^\]]+)\]([\s\S]*?)\[\/url\]/gi, '<a href="$1" target="_blank" rel="noopener">$2</a>')
+      .replace(/\[url\]([\s\S]*?)\[\/url\]/gi, '<a href="$1" target="_blank" rel="noopener">$1</a>')
+      .replace(/\[img\]([\s\S]*?)\[\/img\]/gi, '<img src="$1" alt="Image">')
+      .replace(/\[youtube\]([\s\S]*?)\[\/youtube\]/gi, '<iframe width="420" height="236" src="https://youtube.com" frameborder="0" allowfullscreen></iframe>');
+
+    // 7. Nested [box] & [spoilerbox]
+    let prevHtml;
+    do {
+      prevHtml = html;
+      html = html
+        .replace(/\[(box|spoilerbox)=([^\]]+)\]\n?((?:(?!\[\1(?:=[^\]]+)?\]|\[\/\1\])[\s\S])*?)\n?\[\/\1\]\n?/gi,
+          '<details class="osu-box"><summary>$2</summary><div class="box-content">$3</div></details>')
+        .replace(/\[(box|spoilerbox)\]\n?((?:(?!\[\1(?:=[^\]]+)?\]|\[\/\1\])[\s\S])*?)\n?\[\/\1\]\n?/gi,
+          '<details class="osu-box"><summary>Spoiler</summary><div class="box-content">$2</div></details>');
+    } while (html !== prevHtml);
+
+    // 8. Inline [spoiler] & Nested [quote]
+    html = html.replace(/\[spoiler\]([\s\S]*?)\[\/spoiler\]/gi, '<span class="osu-spoiler" onclick="this.classList.toggle(\'revealed\')">$1</span>');
+    do {
+      prevHtml = html;
+      html = html
+        .replace(/\[quote=([^\]]+)\]\n?((?:(?!\[quote(?:=[^\]]+)?\]|\[\/quote\])[\s\S])*?)\n?\[\/quote\]\n?/gi,
+          '<blockquote><cite>$1 wrote:</cite>$2</blockquote>')
+        .replace(/\[quote\]\n?((?:(?!\[quote(?:=[^\]]+)?\]|\[\/quote\])[\s\S])*?)\n?\[\/quote\]\n?/gi,
+          '<blockquote>$1</blockquote>');
+    } while (html !== prevHtml);
+
+    // 9. Lists
+    html = html
+      .replace(/\[list=1\]([\s\S]*?)\[\/list\]/gi, (_, items) => '<ol>' + items.replace(/\[\*\](.*)/g, '<li>$1</li>') + '</ol>')
+      .replace(/\[list\]([\s\S]*?)\[\/list\]/gi, (_, items) => '<ul>' + items.replace(/\[\*\](.*)/g, '<li>$1</li>') + '</ul>');
+
+    // 10. Line breaks & restore code blocks
+    html = html.replace(/\n/g, '<br>');
+    codeBlocks.forEach((block, i) => {
+      html = html.replace(`%%CODE_${i}%%`, block);
+    });
+
+    return html;
+  }
+
+  function update() { preview.innerHTML = parseBBCode(input.value); }
+
+  function insertTag(tag, attr = '') {
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const selected = input.value.substring(start, end);
+    const open = attr ? `[${tag}=${attr}]` : `[${tag}]`;
+    const close = `[/${tag}]`;
+    input.value = input.value.substring(0, start) + open + selected + close + input.value.substring(end);
+    input.focus();
+    input.selectionStart = start + open.length;
+    input.selectionEnd = start + open.length + selected.length;
+    update();
+  }
+
+  function clearAll() { input.value = ''; update(); }
+
+  input.addEventListener('input', update);
+  update();
+</script>
+</body>
+</html>
